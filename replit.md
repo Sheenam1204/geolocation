@@ -40,18 +40,21 @@ Preferred communication style: Simple, everyday language.
 
 ### Data Storage
 
-**Database**: SQLite (via SQLAlchemy)
+**Database**: PostgreSQL (via SQLAlchemy)
 - Environment variable `DATABASE_URL` determines connection string
 - Schema includes foreign key relationships (Employee → WorkLocation, AttendanceRecord → Employee/WorkLocation)
 - Timestamps use UTC (datetime.utcnow) with timezone support via pytz
+- Eager loading via `joinedload()` prevents DetachedInstanceError when accessing relationships
 
-**Rationale**: SQLite offers zero-configuration deployment suitable for small-to-medium workforce applications. SQLAlchemy allows easy migration to PostgreSQL for scaling.
+**Rationale**: PostgreSQL provides robust production-grade database with ACID compliance, suitable for enterprise workforce applications. SQLAlchemy ORM provides clean abstraction and relationship management.
 
 ### Authentication & Authorization
 
 **Authentication**: Username/password with bcrypt hashing
-- Passwords hashed with bcrypt.gensalt() and verified with bcrypt.checkpw()
-- Login flow in app.py stores authenticated user in session state
+- Passwords hashed with bcrypt.gensalt() using adaptive salt
+- Backwards-compatible verification supports legacy SHA-256 hashes
+- Automatic password upgrade: legacy hashes rehashed to bcrypt on next successful login
+- Login flow stores authenticated user in session state
 - No session expiration implemented (relies on browser session)
 
 **Authorization**: Role-based access control
@@ -79,14 +82,16 @@ Preferred communication style: Simple, everyday language.
 
 ### AI Analytics Module
 
-**AI Integration**: OpenAI API for pattern analysis
-- Module in ai_analytics.py (implementation appears incomplete in provided code)
+**AI Integration**: OpenAI GPT-5 for pattern analysis
+- Module in ai_analytics.py with three analysis modes:
+  - **Pattern Analysis**: Analyzes individual employee attendance trends, typical check-in times, work hours
+  - **Anomaly Detection**: Identifies unusual patterns across all employees (late check-ins, location deviations, inconsistent hours)
+  - **Predictive Insights**: Forecasts workforce availability, attendance rates, and resource planning recommendations
 - Requires OPENAI_API_KEY environment variable
-- Planned features: attendance pattern analysis, anomaly detection, predictive workforce insights
+- Uses GPT-5 model with JSON response format for structured outputs
+- Graceful degradation: shows configuration instructions if API key not provided
 
-**Rationale**: AI-powered analytics can identify trends, predict staffing needs, and detect fraudulent check-ins. OpenAI API provides accessible natural language insights.
-
-**Note**: The AI module is optional and gracefully degrades if API key not configured.
+**Rationale**: AI-powered analytics can identify trends, predict staffing needs, and detect fraudulent check-ins. OpenAI GPT-5 provides advanced natural language insights and pattern recognition.
 
 ### Demo Data Initialization
 
@@ -120,9 +125,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Database
 
-- **SQLite** (default): Configured via `DATABASE_URL` environment variable
-- Schema supports migration to PostgreSQL or other SQLAlchemy-compatible databases
-- No external database service required for basic deployment
+- **PostgreSQL**: Configured via `DATABASE_URL` environment variable (provided by Replit)
+- Production-ready with full ACID compliance and concurrent access support
+- Automatic connection pooling via SQLAlchemy engine
+- Supports horizontal scaling and advanced indexing
 
 ### Environment Variables
 
