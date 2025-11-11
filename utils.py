@@ -1,3 +1,4 @@
+import bcrypt
 import hashlib
 from datetime import datetime, timedelta
 from geopy.distance import geodesic
@@ -6,11 +7,16 @@ from models import Employee, WorkLocation, AttendanceRecord, Alert, SessionLocal
 
 
 def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+    salt = bcrypt.gensalt()
+    return bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
 
 
 def verify_password(plain_password, hashed_password):
-    return hash_password(plain_password) == hashed_password
+    try:
+        return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    except (ValueError, AttributeError):
+        legacy_hash = hashlib.sha256(plain_password.encode()).hexdigest()
+        return legacy_hash == hashed_password
 
 
 def calculate_distance(lat1, lon1, lat2, lon2):
@@ -31,6 +37,17 @@ def get_employee_by_username(db, username):
 def authenticate_employee(db, username, password):
     employee = get_employee_by_username(db, username)
     if employee and verify_password(password, employee.password):
+        is_legacy = False
+        try:
+            bcrypt.checkpw(password.encode('utf-8'), employee.password.encode('utf-8'))
+        except (ValueError, AttributeError):
+            is_legacy = True
+        
+        if is_legacy:
+            employee.password = hash_password(password)
+            db.commit()
+            db.refresh(employee)
+        
         return employee
     return None
 

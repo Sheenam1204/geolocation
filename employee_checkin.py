@@ -1,6 +1,7 @@
 import streamlit as st
 from datetime import datetime
-from models import SessionLocal
+from models import SessionLocal, Employee
+from sqlalchemy.orm import joinedload
 from utils import (
     get_active_check_in, 
     create_attendance_record, 
@@ -14,8 +15,8 @@ from streamlit_folium import st_folium
 def show():
     st.title("📍 Check-In / Check-Out")
     
-    employee = st.session_state.user
     db = SessionLocal()
+    employee = db.query(Employee).options(joinedload(Employee.assigned_location)).filter(Employee.id == st.session_state.user.id).first()
     
     active_checkin = get_active_check_in(db, employee.id)
     

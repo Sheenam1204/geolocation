@@ -1,11 +1,12 @@
 import streamlit as st
-from models import SessionLocal
+from models import SessionLocal, Employee
+from sqlalchemy.orm import joinedload
 
 def show():
     st.title("👤 My Profile")
     
-    employee = st.session_state.user
     db = SessionLocal()
+    employee = db.query(Employee).options(joinedload(Employee.assigned_location)).filter(Employee.id == st.session_state.user.id).first()
     
     st.markdown("---")
     
